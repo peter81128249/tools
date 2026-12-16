@@ -1,0 +1,96 @@
+/* shared/ios.css — 所有小工具共用的 iOS（Apple HIG）樣式。
+   用法：<link rel="stylesheet" href="../shared/ios.css">
+   深色模式：預設跟系統；<html data-theme="light|dark"> 可手動指定。
+   缺的元件加在這裡，不要寫在各工具裡。 */
+
+/* ---------- 顏色（iOS 系統色） ---------- */
+:root{
+  --bg:#F2F2F7; --card:#fff; --text:#000; --sub:#6C6C70; --line:#E5E5EA;
+  --acc:#007AFF; --red:#FF3B30; --green:#34C759; --orange:#FF9500;
+  --fill:#E3E3E8;        /* 分段控制、開關底色、輸入框 */
+  --sel:#EAF3FF;         /* 選取中的列 */
+  --tint:#E8F1FE; --tint-text:#0A5FC4;  /* 淡色底＋藍字（徽章、tinted 按鈕） */
+  --radius:12px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC","Noto Sans TC",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#000; --card:#1C1C1E; --text:#fff; --sub:#A1A1A6; --line:#38383A;
+  --acc:#0A84FF; --red:#FF453A; --green:#30D158; --orange:#FF9F0A;
+  --fill:#2C2C2E; --sel:#12263F; --tint:#12263F; --tint-text:#7DB8FF;
+}}
+:root[data-theme=dark]{
+  --bg:#000; --card:#1C1C1E; --text:#fff; --sub:#A1A1A6; --line:#38383A;
+  --acc:#0A84FF; --red:#FF453A; --green:#30D158; --orange:#FF9F0A;
+  --fill:#2C2C2E; --sel:#12263F; --tint:#12263F; --tint-text:#7DB8FF;
+}
+
+/* ---------- 基礎 ---------- */
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:17px;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+[hidden]{display:none!important}
+
+/* 頁面容器：置中、手機寬度、避開瀏海與底部橫條 */
+main,.page{max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:14px;
+  padding:calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+
+/* ---------- 文字 ---------- */
+h1{margin:0;font-size:34px;font-weight:700;letter-spacing:.2px}   /* 大標題 */
+h2{margin:0;font-size:13px;font-weight:500;color:var(--sub);padding:0 16px}  /* 區塊標題 */
+.sub{font-size:13px;color:var(--sub)}
+.note{font-size:12px;color:var(--sub);text-align:center;line-height:1.5;margin:0}
+.num{font-variant-numeric:tabular-nums}
+.text-red{color:var(--red)} .text-green{color:var(--green)}
+
+/* ---------- 卡片與 inset grouped 列表 ---------- */
+.card{background:var(--card);border-radius:var(--radius);overflow:hidden}
+.pad{padding:16px;display:flex;flex-direction:column;gap:10px}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+  min-height:44px;padding:10px 16px;text-align:left;position:relative}
+.set+.set::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--line)} /* 分隔線從文字左緣開始 */
+.set .k{font-size:17px}
+.set .v{font-size:15px;color:var(--sub);text-align:right;word-break:break-all}
+.set .chev::after{content:"›";font-size:22px;color:var(--sub);margin-left:6px}
+.text{padding:12px 16px;font-size:14px;line-height:1.6;color:var(--sub)}
+.empty{padding:24px 16px;text-align:center;color:var(--sub);font-size:15px}
+
+/* ---------- 按鈕 ---------- */
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:50px;padding:0 20px;
+  border-radius:var(--radius);background:var(--acc);color:#fff;font-size:17px;font-weight:600;width:100%}
+.btn.tinted{background:var(--tint);color:var(--tint-text)}
+.btn.plain{background:none;color:var(--acc);font-weight:400}
+.btn.danger{background:none;color:var(--red);font-weight:400}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:active,.icon-btn:active,.set:active{opacity:.6}
+
+/* 圓形圖示按鈕（例：設定齒輪） */
+.icon-btn{width:44px;height:44px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+/* 返回鍵 */
+.back{display:flex;align-items:center;gap:2px;color:var(--acc);font-size:17px;min-height:44px;padding:0;width:max-content}
+/* SF Symbols 風格線條圖示 */
+.icon-btn svg,.back svg,.ico{width:22px;height:22px;stroke:var(--acc);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- 分段控制 ---------- */
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;gap:2px}
+.seg button{flex:1;min-height:32px;border-radius:7px;font-size:14px;font-weight:500}
+.seg button.on{background:var(--card);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+
+/* ---------- 開關：<button class="set" role="switch" aria-checked="true">…<span class="sw"></span></button> ---------- */
+.sw{width:51px;height:31px;border-radius:999px;background:var(--fill);position:relative;flex-shrink:0;transition:background .2s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+[aria-checked=true] .sw{background:var(--green)}
+[aria-checked=true] .sw::after{transform:translateX(20px)}
+
+/* ---------- 輸入框 ---------- */
+.field{width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:10px;background:var(--fill);font-size:17px;outline:none}
+.field:focus{box-shadow:0 0 0 2px var(--acc)}
+.set .field{background:none;padding:0;text-align:right;min-height:0;box-shadow:none}
+
+/* ---------- 徽章 ---------- */
+.badge{width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--tint-text);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* ---------- 底部工具列（主要操作放下半部，方便單手） ---------- */
+.bottom-bar{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

@@ -18,49 +18,23 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../shared/ios.css">
 <style>
-:root{--bg:#F2F2F7;--card:#fff;--text:#000;--sub:#6C6C70;--line:#E5E5EA;--acc:#0A84FF;--up:#D70015;--down:#248A3D;--sel:#EAF3FF;--seg:#E3E3E8;--badge:#E8F1FE;--badget:#0A5FC4}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#1C1C1E;--text:#fff;--sub:#A1A1A6;--line:#38383A;--up:#FF6961;--down:#4CD964;--sel:#12263F;--seg:#2C2C2E;--badge:#12263F;--badget:#7DB8FF}}
-:root[data-theme=dark]{--bg:#000;--card:#1C1C1E;--text:#fff;--sub:#A1A1A6;--line:#38383A;--up:#FF6961;--down:#4CD964;--sel:#12263F;--seg:#2C2C2E;--badge:#12263F;--badget:#7DB8FF}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"SF Pro Text","PingFang TC","Noto Sans TC",system-ui,sans-serif;-webkit-text-size-adjust:100%}
-main{max-width:480px;margin:0 auto;padding:24px 16px calc(32px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
-button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
-h1{margin:0;font-size:34px;font-weight:700}
-h2{margin:0;font-size:13px;font-weight:500;color:var(--sub);padding:0 16px}
-.sub{font-size:13px;color:var(--sub)}
+:root{--up:#D70015;--down:#248A3D}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--up:#FF6961;--down:#4CD964}}
+:root[data-theme=dark]{--up:#FF6961;--down:#4CD964}
 .head{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
 .tools{display:flex;align-items:center;gap:8px}
 .tag{font-size:12px;font-weight:600;color:#8A4B00;background:#FFE9C7;border-radius:999px;padding:4px 10px;white-space:nowrap}
-.gear{width:44px;height:44px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center}
-.gear svg,.back svg{width:22px;height:22px;stroke:var(--acc);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.back{display:flex;align-items:center;gap:2px;color:var(--acc);font-size:17px;min-height:44px;padding:0;width:max-content}
-.seg{display:flex;background:var(--seg);border-radius:9px;padding:2px;gap:2px}
-.seg button{flex:1;min-height:32px;border-radius:7px;font-size:14px;font-weight:500}
-.seg button.on{background:var(--card);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.15)}
-.card{background:var(--card);border-radius:16px;overflow:hidden}
-.pad{padding:16px;display:flex;flex-direction:column;gap:10px}
 .big{font-size:34px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
-.row{display:grid;grid-template-columns:1fr 110px;align-items:center;width:100%;padding:10px 16px;min-height:56px;text-align:left;background:var(--card);border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:1fr 110px;align-items:center;width:100%;padding:10px 16px;min-height:56px;text-align:left;background:var(--card);border-top:.5px solid var(--line)}
 .row.on{background:var(--sel)}
-.row .num{text-align:right;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.row .num{text-align:right;font-size:17px;font-weight:600}
 .th{display:grid;grid-template-columns:1fr 110px;padding:10px 16px 8px;font-size:12px;color:var(--sub)}
 .th span:not(:first-child){text-align:right}
-.badge{width:34px;height:34px;border-radius:50%;background:var(--badge);color:var(--badget);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .up{color:var(--up)}.down{color:var(--down)}
-.note{font-size:12px;color:var(--sub);text-align:center;line-height:1.5;margin:0}
-.empty{padding:24px 16px;text-align:center;color:var(--sub);font-size:14px}
 #chart{width:100%;height:auto;display:block}
 .legend{display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}
-.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;min-height:52px;border-top:1px solid var(--line);width:100%;text-align:left}
-.set:first-child{border-top:0}
-.set .k{font-size:16px}.set .v{font-size:14px;color:var(--sub);text-align:right;word-break:break-all}
-.sw{width:51px;height:31px;border-radius:999px;background:var(--seg);position:relative;flex-shrink:0;transition:background .2s}
-.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
-.set[aria-checked=true] .sw{background:#34C759}.set[aria-checked=true] .sw::after{transform:translateX(20px)}
-.text{padding:12px 16px;font-size:14px;line-height:1.6;color:var(--sub)}
-[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
@@ -68,7 +42,7 @@ h2{margin:0;font-size:13px;font-weight:500;color:var(--sub);padding:0 16px}
   <div class="head">
     <div><h1>匯率</h1><div class="sub" id="meta">載入中…</div></div>
     <div class="tools">
-      <button class="gear" id="openSet" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <button class="icon-btn" id="openSet" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
   </div>
   <div class="card pad" id="detail">

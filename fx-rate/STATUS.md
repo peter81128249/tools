@@ -1,7 +1,7 @@
 # 匯率查詢 STATUS
 
 - **網址**：https://peter81128249.github.io/tools/fx-rate/
-- **版本**：v1
+- **版本**：v2
 - **發布**：push 到 main 就上線（GitHub Pages，main 根目錄）
 
 ## 現況
@@ -18,4 +18,5 @@
 - （無）
 
 ## 已完成
+- v2：改用共用樣式 shared/ios.css（卡片圓角 12、分隔線從文字左緣開始）。
 - v1：中間價列表＋詳情圖表、設定頁、主畫面圖示與分享預覽圖、搬進 tools repo。
