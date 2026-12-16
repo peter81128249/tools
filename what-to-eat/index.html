@@ -13,7 +13,9 @@
 <link rel="stylesheet" href="../shared/ios.css">
 <style>
 html,body{min-height:100%}
-main{min-height:100vh;min-height:100dvh}
+main{--z:1;zoom:var(--z);min-height:calc(100vh / var(--z));min-height:calc(100dvh / var(--z))}
+:root[data-font=lg] main{--z:1.2}
+:root[data-font=xl] main{--z:1.5}
 .head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:200px}
 .result{width:100%;text-align:center;padding:36px 16px}
@@ -77,6 +79,10 @@ main{min-height:100vh;min-height:100dvh}
   <h2>外觀</h2>
   <div class="seg" id="themeSeg">
     <button data-t="auto">自動</button><button data-t="light">淺色</button><button data-t="dark">深色</button>
+  </div>
+  <h2>字體大小</h2>
+  <div class="seg" id="fontSeg">
+    <button data-f="std">標準</button><button data-f="lg">大</button><button data-f="xl">特大</button>
   </div>
   <p class="note">資料只存在這支手機的瀏覽器裡，清除網站資料就會還原。</p>
 </main>
@@ -144,7 +150,8 @@ function migrate(p) {
     if (pr && CATS.includes(c) && !results[id + "|" + c] && pr.lists[c].includes(p.results[k])) results[id + "|" + c] = p.results[k];
   });
   const theme = ["auto", "light", "dark"].includes(p.theme) ? p.theme : "auto";
-  return { theme, profiles, pid, cat, memo, results };
+  const font = ["std", "lg", "xl"].includes(p.font) ? p.font : "std";
+  return { theme, font, profiles, pid, cat, memo, results };
 }
 // 清單名稱檢查：回傳錯誤訊息，沒問題回傳 ""
 function nameError(name, profiles, selfId) {
@@ -162,6 +169,7 @@ const doneText = c => label(c) === "店家" ? "就去這家！" : label(c) === "
 let S = migrate(null), busy = false, from = "home";
 try { S = migrate(JSON.parse(localStorage.getItem("wte") || "{}")); } catch (e) {}
 function save() { try { localStorage.setItem("wte", JSON.stringify(S)); } catch (e) {} }
+function applyFont() { if (S.font === "std") document.documentElement.removeAttribute("data-font"); else document.documentElement.setAttribute("data-font", S.font); }
 function applyTheme() { if (S.theme === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", S.theme); }
 const cur = () => S.profiles.find(x => x.id === S.pid);
 const keyOf = () => S.pid + "|" + S.cat;
@@ -244,6 +252,7 @@ function renderAll() {
   $("profName").textContent = cur().name;
   renderProfiles(); renderPicker(); renderList(); renderResult();
   document.querySelectorAll("#themeSeg button").forEach(b => b.className = b.dataset.t === S.theme ? "on" : "");
+  document.querySelectorAll("#fontSeg button").forEach(b => b.className = b.dataset.f === S.font ? "on" : "");
 }
 function openPicker(f) { if (busy) return; from = f; renderPicker(); show("picker"); }
 
@@ -321,7 +330,8 @@ $("resetCat").onclick = () => {
   save(); renderList(); renderResult();
 };
 document.querySelectorAll("#themeSeg button").forEach(b => b.onclick = () => { S.theme = b.dataset.t; save(); applyTheme(); renderAll(); });
-applyTheme(); renderAll();
+document.querySelectorAll("#fontSeg button").forEach(b => b.onclick = () => { S.font = b.dataset.f; save(); applyFont(); renderAll(); });
+applyTheme(); applyFont(); renderAll();
 </script>
 </body>
 </html>
