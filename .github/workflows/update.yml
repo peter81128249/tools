@@ -10,10 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/fetch_rates.py
+      - run: python3 fx-rate/scripts/fetch_rates.py
       - name: 有變動才提交
         run: |
           git config user.name "fx-bot"
           git config user.email "fx-bot@users.noreply.github.com"
-          git add data
+          git add fx-rate/data
           git diff --cached --quiet || (git commit -m "更新匯率 $(date -u +%FT%TZ)" && git push)
