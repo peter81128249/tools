@@ -28,6 +28,11 @@ main{--z:1;zoom:var(--z);min-height:calc(100vh / var(--z));min-height:calc(100dv
 .ck{color:var(--acc);font-size:20px;font-weight:600}
 .del{width:44px;height:44px;margin:-10px -12px -10px 0;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .del svg{width:22px;height:22px;stroke:var(--red);fill:none;stroke-width:1.8;stroke-linecap:round}
+.set.split{padding:0}
+.pk{flex:1;min-height:44px;padding:10px 0 10px 16px;display:flex;align-items:center;justify-content:space-between;text-align:left}
+.pk.solo{padding-right:16px}
+.split .del{margin:0 4px 0 0}
+.del.armed{width:auto;min-width:44px;padding:0 12px;color:var(--red);font-size:15px;font-weight:600;white-space:nowrap}
 .add{display:flex;gap:8px;align-items:center}
 .add .field{flex:1}
 .add .btn{width:auto;min-height:44px;padding:0 18px}
@@ -58,7 +63,7 @@ main{--z:1;zoom:var(--z);min-height:calc(100vh / var(--z));min-height:calc(100dv
   <h1>選擇清單</h1>
   <div class="card" id="pickList"></div>
   <div class="card"><button class="set" id="pickNew"><span class="k acc">新增清單</span></button></div>
-  <p class="note">到「設定」可以複製、改名、刪除清單。</p>
+  <p class="note">清單右邊的按鈕按兩次就會刪除（預設清單不能刪）。到「設定」可以複製、改名。</p>
 </main>
 
 <main id="settings" hidden>
@@ -238,15 +243,30 @@ function renderProfiles() {
   if (!isDef) { box.appendChild(row("重新命名", undefined, renameProfile)); box.appendChild(row("刪除這份清單", undefined, delProfile, "text-red")); }
   $("itemsH").textContent = "「" + cur().name + "」的項目";
 }
+let armed = null, armTimer = 0;   // 清單刪除：第一次按「待確認」，第二次才刪
 function renderPicker() {
   const box = $("pickList"); box.innerHTML = "";
   S.profiles.forEach(p => {
-    const b = document.createElement("button"); b.className = "set";
+    const r = document.createElement("div"); r.className = "set split";
+    const sel = document.createElement("button"); sel.className = "pk" + (p.id === "default" ? " solo" : "");
     const k = document.createElement("span"); k.className = "k"; k.textContent = p.name;
     const v = document.createElement("span"); v.className = "ck"; v.textContent = p.id === S.pid ? "✓" : "";
-    b.append(k, v);
-    b.onclick = () => { if (busy) return; S.pid = p.id; save(); renderAll(); show(from); };
-    box.appendChild(b);
+    sel.append(k, v);
+    sel.onclick = () => { if (busy) return; armed = null; S.pid = p.id; save(); renderAll(); show(from); };
+    r.appendChild(sel);
+    if (p.id !== "default") {
+      const d = document.createElement("button"); d.className = "del" + (armed === p.id ? " armed" : "");
+      d.setAttribute("aria-label", "刪除清單 " + p.name);
+      if (armed === p.id) d.textContent = "確認刪除"; else d.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>';
+      d.onclick = () => {
+        clearTimeout(armTimer);
+        if (armed === p.id) { armed = null; removeProfile(p.id); return; }
+        armed = p.id; renderPicker();
+        armTimer = setTimeout(() => { armed = null; renderPicker(); }, 3000);
+      };
+      r.appendChild(d);
+    }
+    box.appendChild(r);
   });
 }
 function renderAll() {
@@ -284,10 +304,14 @@ function renameProfile() {
 }
 function delProfile() {
   if (S.pid === "default" || !confirm("刪除清單「" + cur().name + "」？裡面的項目會一起消失。")) return;
-  const id = S.pid;
+  removeProfile(S.pid);
+}
+function removeProfile(id) {
+  if (id === "default") return;
   S.profiles = S.profiles.filter(x => x.id !== id);
   Object.keys(S.results).forEach(k => { if (k.split("|")[0] === id) delete S.results[k]; });
-  S.pid = "default"; save(); renderAll();
+  if (S.pid === id) S.pid = "default";
+  save(); renderAll();
 }
 
 function draw() {
