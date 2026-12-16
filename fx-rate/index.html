@@ -55,7 +55,14 @@
       <div id="selChg" style="font-size:15px;font-weight:600;padding-top:3px"></div>
     </div>
     <svg id="chart" viewBox="0 0 326 120" role="img" aria-label="中間價走勢折線圖"></svg>
-    <div class="legend"><span id="t0"></span><span>中間價走勢</span><span id="t1"></span></div>
+    <div class="legend"><span id="t0"></span><span id="lgMid">中間價走勢</span><span id="t1"></span></div>
+    <div class="seg" id="rangeSeg">
+      <button data-g="30">1 個月</button>
+      <button data-g="90">3 個月</button>
+      <button data-g="365">1 年</button>
+    </div>
+    <button class="set" role="switch" id="fcSwitch" aria-checked="false" data-fc="1" style="padding:0;min-height:44px"><span class="k" style="font-size:15px">顯示趨勢延伸（僅供參考）</span><span class="sw" aria-hidden="true"></span></button>
+    <div class="sub" id="fcNote" hidden>虛線與淡色範圍帶，是依近 30 天的趨勢與波動推算未來 30 天的 80% 範圍。這只是歷史統計，不是預測，也不是理財建議。</div>
   </div>
   <div class="card">
     <div class="th"><span>幣別</span><span>中間價</span></div>
@@ -89,16 +96,17 @@
 </main>
 
 <script>
-const S = { sel: "USD", latest: null, hist: [], theme: "auto", hidden: [] };
+const S = { sel: "USD", latest: null, hist: [], theme: "auto", hidden: [], range: 90, fc: false };
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => (n < 1 ? n.toFixed(4) : n.toFixed(2));
 const chgTxt = (c) => (c > 0 ? "▲ +" : c < 0 ? "▼ " : "") + c.toFixed(2) + "%";
 const chgCls = (c) => (c > 0 ? "up" : c < 0 ? "down" : "");
 const tw = (iso) => new Date(iso).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+const dayTxt = (iso) => new Date(iso).toLocaleDateString("zh-TW", { timeZone: "Asia/Taipei", year: "numeric", month: "numeric", day: "numeric" });
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-try { const p = JSON.parse(localStorage.getItem("fxprefs") || "{}"); if (p.theme) S.theme = p.theme; if (Array.isArray(p.hidden)) S.hidden = p.hidden; } catch (e) {}
-function save() { try { localStorage.setItem("fxprefs", JSON.stringify({ theme: S.theme, hidden: S.hidden })); } catch (e) {} }
+try { const p = JSON.parse(localStorage.getItem("fxprefs") || "{}"); if (p.theme) S.theme = p.theme; if (Array.isArray(p.hidden)) S.hidden = p.hidden; if ([30, 90, 365].includes(p.range)) S.range = p.range; if (p.fc === true) S.fc = true; } catch (e) {}
+function save() { try { localStorage.setItem("fxprefs", JSON.stringify({ theme: S.theme, hidden: S.hidden, range: S.range, fc: S.fc })); } catch (e) {} }
 function applyTheme() { if (S.theme === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", S.theme); }
 applyTheme();
 
@@ -113,6 +121,9 @@ function render() {
   const all = Object.keys(L.currencies), codes = all.filter((c) => !S.hidden.includes(c));
   if (!codes.includes(S.sel)) S.sel = codes[0] || null;
 
+  $("rangeSeg").querySelectorAll("button").forEach((b) => b.classList.toggle("on", +b.dataset.g === S.range));
+  $("fcSwitch").setAttribute("aria-checked", S.fc);
+  $("fcNote").hidden = !S.fc;
   $("themeSeg").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.t === S.theme));
   $("curList").innerHTML = all.map((c) => `<button class="set" role="switch" aria-checked="${!S.hidden.includes(c)}" data-cur="${c}"><span class="k">${esc(L.currencies[c].name)}　<span class="sub">${c}</span></span><span class="sw" aria-hidden="true"></span></button>`).join("");
   $("srcName").textContent = L.source;
@@ -131,32 +142,63 @@ function render() {
     $("selChg").textContent = chgTxt(cur.chg); $("selChg").className = chgCls(cur.chg);
     drawChart();
   }
-  $("foot").textContent = `價格為 1 單位外幣兌換新台幣（TWD）的中間價，非銀行買入／賣出牌告。折線圖自 ${tw(S.hist[0] ? S.hist[0].t : L.sourceTime)} 起累積。`;
+  $("foot").textContent = `價格為 1 單位外幣兌換新台幣（TWD）的中間價，非銀行買入／賣出牌告。歷史資料自 ${dayTxt(S.hist[0] ? S.hist[0].t : L.sourceTime)} 起。`;
+}
+
+function forecast(v) {
+  // 近 30 筆做線性趨勢；波動用近 90 筆的日報酬標準差；未來 H 天、80% 範圍（z=1.28），範圍隨 √天數 變寬。
+  const H = 30, z = 1.28, w = v.slice(-30), n = w.length;
+  const mx = (n - 1) / 2, my = w.reduce((a, b) => a + b, 0) / n;
+  let sxy = 0, sxx = 0; w.forEach((y, i) => { sxy += (i - mx) * (y - my); sxx += (i - mx) ** 2; });
+  const slope = sxx ? sxy / sxx : 0, last = v[v.length - 1];
+  const r = v.slice(-91).map((y, i, a) => (i ? Math.log(y / a[i - 1]) : null)).slice(1);
+  const mu = r.reduce((a, b) => a + b, 0) / (r.length || 1);
+  const sd = Math.sqrt(r.reduce((a, b) => a + (b - mu) ** 2, 0) / (r.length || 1));
+  const out = [];
+  for (let k = 1; k <= H; k++) { const m = last + slope * k, d = last * sd * Math.sqrt(k) * z; out.push({ m, lo: m - d, hi: m + d }); }
+  return out;
 }
 
 function drawChart() {
   const svg = $("chart"), c = S.sel;
-  const pts = S.hist.filter((x) => x.mid[c] != null);
+  const all = S.hist.filter((x) => x.mid[c] != null);
+  const pts = all.slice(-S.range);
+  $("lgMid").textContent = S.fc ? "虛線為趨勢延伸" : "中間價走勢";
   if (pts.length < 2) {
     svg.innerHTML = `<text x="163" y="64" text-anchor="middle" font-size="13" fill="#8E8E93">歷史資料累積中，至少需要 2 筆</text>`;
     $("t0").textContent = ""; $("t1").textContent = ""; return;
   }
-  const v = pts.map((x) => x.mid[c]), lo = Math.min(...v), hi = Math.max(...v);
-  const W = 326, H = 120, pad = 10, n = pts.length;
-  const X = (i) => (i / (n - 1)) * W, Y = (y) => pad + (1 - (y - lo) / (hi - lo || 1)) * (H - pad * 2);
+  const v = pts.map((x) => x.mid[c]), n = v.length;
+  const fc = S.fc && all.length >= 10 ? forecast(all.map((x) => x.mid[c])) : null;
+  const H = fc ? fc.length : 0;
+  const ext = fc ? v.concat(fc.map((f) => f.lo), fc.map((f) => f.hi)) : v;
+  const lo = Math.min(...ext), hi = Math.max(...ext);
+  const W = 326, Ht = 120, pad = 10, hw = fc ? W * 0.72 : W;
+  const X = (i) => (i / (n - 1)) * hw, XF = (k) => hw + (k / H) * (W - hw);
+  const Y = (y) => pad + (1 - (y - lo) / (hi - lo || 1)) * (Ht - pad * 2);
   const line = v.map((y, i) => `${X(i).toFixed(1)},${Y(y).toFixed(1)}`).join(" ");
-  svg.innerHTML = [30, 60, 90].map((y) => `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#8E8E93" stroke-opacity=".25"/>`).join("") +
-    `<path d="M${line.replace(/ /g, " L")} L${W},${H} L0,${H} Z" fill="#0A84FF" fill-opacity=".12"/>` +
+  let g = [30, 60, 90].map((y) => `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#8E8E93" stroke-opacity=".25"/>`).join("");
+  if (fc) {
+    const up = fc.map((f, i) => `${XF(i + 1).toFixed(1)},${Y(f.hi).toFixed(1)}`), dn = fc.map((f, i) => `${XF(i + 1).toFixed(1)},${Y(f.lo).toFixed(1)}`).reverse();
+    g += `<path d="M${hw.toFixed(1)},${Y(v[n - 1]).toFixed(1)} L${up.join(" L")} L${dn.join(" L")} Z" fill="#FF9F0A" fill-opacity=".18"/>` +
+      `<line x1="${hw.toFixed(1)}" y1="6" x2="${hw.toFixed(1)}" y2="${Ht - 6}" stroke="#8E8E93" stroke-opacity=".5" stroke-dasharray="2 3"/>` +
+      `<polyline points="${hw.toFixed(1)},${Y(v[n - 1]).toFixed(1)} ${fc.map((f, i) => `${XF(i + 1).toFixed(1)},${Y(f.m).toFixed(1)}`).join(" ")}" fill="none" stroke="#FF9F0A" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round"/>`;
+  }
+  g += `<path d="M${line.replace(/ /g, " L")} L${hw.toFixed(1)},${Ht} L0,${Ht} Z" fill="#0A84FF" fill-opacity=".12"/>` +
     `<polyline points="${line}" fill="none" stroke="#0A84FF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>` +
     `<circle cx="${X(n - 1).toFixed(1)}" cy="${Y(v[n - 1]).toFixed(1)}" r="4.5" fill="#0A84FF" style="stroke:var(--card);stroke-width:2"/>`;
-  $("t0").textContent = tw(pts[0].t); $("t1").textContent = tw(pts[n - 1].t);
+  svg.innerHTML = g;
+  $("t0").textContent = dayTxt(pts[0].t);
+  $("t1").textContent = fc ? "+30 天" : dayTxt(pts[n - 1].t);
 }
 
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.id === "openSet") { location.hash = "settings"; return; }
   if (b.id === "closeSet") { history.length > 1 && location.hash === "#settings" ? history.back() : (location.hash = ""); return; }
-  if (b.dataset.t) { S.theme = b.dataset.t; applyTheme(); save(); }
+  if (b.dataset.g) { S.range = +b.dataset.g; save(); }
+  else if (b.dataset.fc) { S.fc = !S.fc; save(); }
+  else if (b.dataset.t) { S.theme = b.dataset.t; applyTheme(); save(); }
   else if (b.dataset.cur) { const c = b.dataset.cur; S.hidden = S.hidden.includes(c) ? S.hidden.filter((x) => x !== c) : S.hidden.concat(c); save(); }
   else if (b.dataset.r) S.sel = b.dataset.r;
   else return;

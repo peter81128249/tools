@@ -8,7 +8,7 @@ URL = "https://open.er-api.com/v6/latest/TWD"
 CURRENCIES = ["USD", "JPY", "EUR", "CNY", "HKD", "GBP", "AUD", "KRW"]
 NAMES = {"USD": "美元", "JPY": "日圓", "EUR": "歐元", "CNY": "人民幣",
          "HKD": "港幣", "GBP": "英鎊", "AUD": "澳幣", "KRW": "韓元"}
-KEEP = 400  # 歷史最多保留點數（來源約每日一筆，約 13 個月；超過自動刪除最舊的）
+KEEP = 800  # 歷史最多保留點數（約每日一筆，約 2 年；超過自動刪除最舊的）
 
 
 def main():
