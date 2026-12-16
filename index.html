@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>匯率查詢</title>
+<style>
+:root{--bg:#F2F2F7;--card:#fff;--text:#000;--sub:#6C6C70;--line:#E5E5EA;--acc:#0A84FF;--up:#D70015;--down:#248A3D;--sel:#EAF3FF;--seg:#E3E3E8}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1C1C1E;--text:#fff;--sub:#A1A1A6;--line:#38383A;--acc:#0A84FF;--up:#FF6961;--down:#4CD964;--sel:#12263F;--seg:#2C2C2E}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"SF Pro Text","PingFang TC","Noto Sans TC",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:480px;margin:0 auto;padding:24px 16px calc(32px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+h1{margin:0;font-size:34px;font-weight:700}
+.sub{font-size:13px;color:var(--sub)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.tag{font-size:12px;font-weight:600;color:#8A4B00;background:#FFE9C7;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.seg{display:flex;background:var(--seg);border-radius:9px;padding:2px;gap:2px}
+.seg button{flex:1;min-height:32px;border-radius:7px;background:transparent;font-size:14px;font-weight:500}
+.seg button.on{background:var(--card);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px}
+.chips button{flex-shrink:0;min-height:36px;padding:0 16px;border-radius:999px;background:var(--card);font-size:14px;font-weight:500}
+.chips button.on{background:var(--acc);color:#fff;font-weight:600}
+.card{background:var(--card);border-radius:16px;overflow:hidden}
+.pad{padding:16px;display:flex;flex-direction:column;gap:10px}
+.big{font-size:34px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:1fr 84px 84px;align-items:center;width:100%;padding:10px 16px;min-height:56px;text-align:left;background:var(--card);border-top:1px solid var(--line)}
+.row.on{background:var(--sel)}
+.row .num{text-align:right;font-size:16px;font-variant-numeric:tabular-nums}
+.th{display:grid;grid-template-columns:1fr 84px 84px;padding:10px 16px 8px;font-size:12px;color:var(--sub)}
+.th span:not(:first-child){text-align:right}
+.badge{width:34px;height:34px;border-radius:50%;background:#E8F1FE;color:#0A5FC4;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.up{color:var(--up)}.down{color:var(--down)}
+.note{font-size:12px;color:var(--sub);text-align:center;line-height:1.5}
+#chart{width:100%;height:auto;display:block}
+.legend{display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}
+</style>
+</head>
+<body>
+<main>
+  <div class="head">
+    <div><h1>匯率</h1><div class="sub" id="meta">載入中…</div></div>
+    <span class="tag" id="tag" hidden>買賣價為估算</span>
+  </div>
+  <div class="seg" id="seg">
+    <button data-m="spot" class="on">即期</button>
+    <button data-m="cash">現金</button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="card pad">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div>
+        <div style="font-size:15px;font-weight:600" id="selTitle"></div>
+        <div class="big" id="selSell"></div>
+        <div class="sub" id="selBuy"></div>
+      </div>
+      <div id="selChg" style="font-size:15px;font-weight:600;padding-top:3px"></div>
+    </div>
+    <svg id="chart" viewBox="0 0 326 120" role="img" aria-label="匯率走勢折線圖"></svg>
+    <div class="legend"><span id="t0"></span><span><span style="color:var(--acc)">━ 賣出</span>　┅ 買入</span><span id="t1"></span></div>
+  </div>
+  <div class="card">
+    <div class="th"><span>幣別</span><span>買入</span><span>賣出</span></div>
+    <div id="rows"></div>
+  </div>
+  <p class="note" id="foot"></p>
+</main>
+<script>
+const S = { mode: "spot", filter: "ALL", sel: "USD", latest: null, hist: [] };
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => (n < 1 ? n.toFixed(4) : n.toFixed(2));
+const chgTxt = (c) => (c > 0 ? "▲ +" : c < 0 ? "▼ " : "") + c.toFixed(2) + "%";
+const chgCls = (c) => (c > 0 ? "up" : c < 0 ? "down" : "");
+const tw = (iso) => new Date(iso).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function pair(c, mode) { const d = S.latest.currencies[c]; return d[mode]; }
+
+function render() {
+  const L = S.latest; if (!L) return;
+  const codes = Object.keys(L.currencies);
+  $("seg").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.m === S.mode));
+  $("chips").innerHTML = ["ALL", ...codes].map((c) => `<button data-c="${c}" class="${S.filter === c ? "on" : ""}">${c === "ALL" ? "全部" : c}</button>`).join("");
+  $("rows").innerHTML = codes.filter((c) => S.filter === "ALL" || c === S.filter).map((c) => {
+    const d = L.currencies[c], p = d[S.mode];
+    return `<button class="row ${c === S.sel ? "on" : ""}" data-r="${c}"><span style="display:flex;align-items:center;gap:10px"><span class="badge">${c}</span><span style="text-align:left"><div style="font-size:16px;font-weight:600">${esc(d.name)}</div><div style="font-size:12px;font-weight:500" class="${chgCls(d.chg)}">${chgTxt(d.chg)}</div></span></span><span class="num">${fmt(p[0])}</span><span class="num" style="font-weight:600">${fmt(p[1])}</span></button>`;
+  }).join("");
+  const cur = L.currencies[S.sel], p = cur[S.mode];
+  $("selTitle").innerHTML = `${esc(cur.name)}　<span class="sub" style="font-weight:400">${S.sel}/TWD</span>`;
+  $("selSell").textContent = fmt(p[1]);
+  $("selBuy").textContent = `賣出價 · 買入 ${fmt(p[0])}`;
+  $("selChg").textContent = chgTxt(cur.chg); $("selChg").className = chgCls(cur.chg);
+  drawChart(cur);
+  $("meta").textContent = `${L.source} · 來源更新 ${tw(L.sourceTime)}`;
+  $("tag").hidden = !L.estimated;
+  $("foot").textContent = `買入／賣出為銀行對顧客的價格（TWD）。本頁價格由中間價加估算價差換算，非銀行實際牌告。頁面每 3 小時檢查更新，歷史資料自 ${tw(S.hist[0] ? S.hist[0].t : L.sourceTime)} 起累積。`;
+}
+
+function drawChart(cur) {
+  const svg = $("chart"), c = S.sel, h = cur.spread[S.mode] / 100;
+  const pts = S.hist.filter((x) => x.mid[c] != null);
+  if (pts.length < 2) {
+    svg.innerHTML = `<text x="163" y="64" text-anchor="middle" font-size="13" fill="#8E8E93">歷史資料累積中，至少需要 2 筆</text>`;
+    $("t0").textContent = ""; $("t1").textContent = ""; return;
+  }
+  const sell = pts.map((x) => x.mid[c] * (1 + h)), buy = pts.map((x) => x.mid[c] * (1 - h));
+  const all = sell.concat(buy), lo = Math.min(...all), hi = Math.max(...all);
+  const W = 326, H = 120, pad = 10, n = pts.length;
+  const X = (i) => (i / (n - 1)) * W, Y = (v) => pad + (1 - (v - lo) / (hi - lo || 1)) * (H - pad * 2);
+  const line = (a) => a.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+  svg.innerHTML = `<line x1="0" y1="30" x2="${W}" y2="30" stroke="#8E8E93" stroke-opacity=".25"/><line x1="0" y1="60" x2="${W}" y2="60" stroke="#8E8E93" stroke-opacity=".25"/><line x1="0" y1="90" x2="${W}" y2="90" stroke="#8E8E93" stroke-opacity=".25"/>` +
+    `<path d="M${line(sell).replace(/ /g, " L")} L${W},${H} L0,${H} Z" fill="#0A84FF" fill-opacity=".12"/>` +
+    `<polyline points="${line(buy)}" fill="none" stroke="#8E8E93" stroke-width="1.5" stroke-dasharray="4 3" stroke-linejoin="round"/>` +
+    `<polyline points="${line(sell)}" fill="none" stroke="#0A84FF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>` +
+    `<circle cx="${X(n - 1).toFixed(1)}" cy="${Y(sell[n - 1]).toFixed(1)}" r="4.5" fill="#0A84FF" stroke="#fff" stroke-width="2"/>`;
+  $("t0").textContent = tw(pts[0].t); $("t1").textContent = tw(pts[n - 1].t);
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.m) S.mode = b.dataset.m;
+  else if (b.dataset.c) { S.filter = b.dataset.c; if (b.dataset.c !== "ALL") S.sel = b.dataset.c; }
+  else if (b.dataset.r) S.sel = b.dataset.r;
+  else return;
+  render();
+});
+
+async function load() {
+  try {
+    const [l, h] = await Promise.all([fetch("data/latest.json", { cache: "no-cache" }), fetch("data/history.json", { cache: "no-cache" })]);
+    if (!l.ok) throw new Error("latest " + l.status);
+    S.latest = await l.json(); S.hist = h.ok ? await h.json() : [];
+    render();
+  } catch (err) { $("meta").textContent = "資料載入失敗：" + err.message; }
+}
+load();
+setInterval(load, 10 * 60 * 1000);
+</script>
+</body>
+</html>
