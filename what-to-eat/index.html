@@ -88,22 +88,34 @@ const DEFAULTS = {
   "午餐": ["滷肉飯","雞腿便當","排骨便當","牛肉麵","水餃","炒飯","麵線","咖哩飯","日式丼飯","自助餐"],
   "晚餐": ["火鍋","燒肉","義大利麵","壽司","川菜","熱炒","牛排","拉麵","越南河粉","燒臘飯"],
   "宵夜": ["鹹酥雞","滷味","烤肉串","麻辣燙","泡麵","蚵仔煎","豆花"],
-  "手搖飲": ["珍珠奶茶","四季春青茶","楊枝甘露","鮮奶茶","檸檬愛玉","多多綠茶","芝芝莓果","冬瓜檸檬"],
-  "咖啡": ["美式","拿鐵","卡布奇諾","冰滴咖啡","摩卡","焦糖瑪奇朵"],
-  "其他": ["柳橙汁","豆漿","氣泡水","運動飲料","紅茶","綠茶","無糖茶","汽水"],
-  "蛋糕烘焙": ["蛋糕","鬆餅","泡芙","可麗餅","布朗尼","瑪德蓮","司康","提拉米蘇"],
-  "冰品": ["冰淇淋","剉冰","雪花冰","冰沙","義式冰淇淋","芒果冰"],
-  "台式甜點": ["豆花","燒仙草","紅豆湯","芋圓","地瓜圓","粉圓冰","湯圓","愛玉"]
+  "喝店家": [],
+  "喝品項": ["珍珠奶茶","四季春青茶","楊枝甘露","鮮奶茶","檸檬愛玉","多多綠茶","芝芝莓果","冬瓜檸檬","美式","拿鐵","卡布奇諾","冰滴咖啡","摩卡","焦糖瑪奇朵","柳橙汁","豆漿","氣泡水","運動飲料","紅茶","綠茶","無糖茶","汽水"],
+  "喝其他": [],
+  "甜店家": [],
+  "甜品項": ["蛋糕","鬆餅","泡芙","可麗餅","布朗尼","瑪德蓮","司康","提拉米蘇","冰淇淋","剉冰","雪花冰","冰沙","義式冰淇淋","芒果冰","豆花","燒仙草","紅豆湯","芋圓","地瓜圓","粉圓冰","湯圓","愛玉"],
+  "甜其他": []
 };
-const GROUPS = { "吃": ["早餐","午餐","晚餐","宵夜"], "喝": ["手搖飲","咖啡","其他"], "甜": ["蛋糕烘焙","冰品","台式甜點"] };
+const GROUPS = { "吃": ["早餐","午餐","晚餐","宵夜"], "喝": ["喝店家","喝品項","喝其他"], "甜": ["甜店家","甜品項","甜其他"] };
 const MODES = Object.keys(GROUPS);
 const CATS = Object.keys(DEFAULTS);
 const modeOf = c => MODES.find(m => GROUPS[m].includes(c)) || "吃";
+const label = c => c.replace(/^[喝甜]/, "");   // 喝品項 → 品項
+// 舊版分類 → 新分類（v3 以前：喝＝手搖飲／咖啡／其他，甜＝蛋糕烘焙／冰品／台式甜點）
+const LEGACY = { "喝品項": ["手搖飲","咖啡","其他"], "甜品項": ["蛋糕烘焙","冰品","台式甜點"] };
+const OLDMAP = {}; Object.keys(LEGACY).forEach(n => LEGACY[n].forEach(o => OLDMAP[o] = n));
+const mp = c => OLDMAP[c] || c;
 const clone = x => JSON.parse(JSON.stringify(x));
 // 一份清單的內容：沒存過的類別用預設，存過的保留
 function mergeLists(saved) {
   const lists = clone(DEFAULTS);
-  if (saved && typeof saved === "object") CATS.forEach(c => { if (Array.isArray(saved[c])) lists[c] = saved[c].filter(x => typeof x === "string"); });
+  if (saved && typeof saved === "object") {
+    const strs = a => a.filter(x => typeof x === "string");
+    CATS.forEach(c => { if (Array.isArray(saved[c])) lists[c] = strs(saved[c]); });
+    Object.keys(LEGACY).forEach(n => {   // 舊分類合併成「品項」，保留你改過的內容
+      const olds = LEGACY[n].filter(o => Array.isArray(saved[o]));
+      if (!Array.isArray(saved[n]) && olds.length) lists[n] = [...new Set(olds.flatMap(o => strs(saved[o])))];
+    });
+  }
   return lists;
 }
 // 從清單抽一個；超過 1 項時，不抽到上一次的結果
@@ -122,14 +134,14 @@ function migrate(p) {
   }
   if (!profiles.some(x => x.id === "default")) profiles.unshift({ id: "default", name: "預設", lists: mergeLists(Array.isArray(p.profiles) ? null : p.lists) });
   const pid = profiles.some(x => x.id === p.pid) ? p.pid : "default";
-  const cat = CATS.includes(p.cat) ? p.cat : "午餐";
-  const memo = { "吃": "午餐", "喝": "手搖飲", "甜": "蛋糕烘焙" };
-  if (p.memo && typeof p.memo === "object") MODES.forEach(m => { if (GROUPS[m].includes(p.memo[m])) memo[m] = p.memo[m]; });
+  const cat = CATS.includes(mp(p.cat)) ? mp(p.cat) : "午餐";
+  const memo = { "吃": "午餐", "喝": "喝品項", "甜": "甜品項" };
+  if (p.memo && typeof p.memo === "object") MODES.forEach(m => { if (GROUPS[m].includes(mp(p.memo[m]))) memo[m] = mp(p.memo[m]); });
   memo[modeOf(cat)] = cat;
   const results = {};
   if (p.results && typeof p.results === "object") Object.keys(p.results).forEach(k => {
-    const [id, c] = k.split("|"); const pr = profiles.find(x => x.id === id);
-    if (pr && CATS.includes(c) && pr.lists[c].includes(p.results[k])) results[k] = p.results[k];
+    const [id, c0] = k.split("|"); const c = mp(c0); const pr = profiles.find(x => x.id === id);
+    if (pr && CATS.includes(c) && !results[id + "|" + c] && pr.lists[c].includes(p.results[k])) results[id + "|" + c] = p.results[k];
   });
   const theme = ["auto", "light", "dark"].includes(p.theme) ? p.theme : "auto";
   return { theme, profiles, pid, cat, memo, results };
@@ -144,8 +156,9 @@ function nameError(name, profiles, selfId) {
 /*END*/
 
 const $ = id => document.getElementById(id);
-const ASK = { "吃": "按下「抽」決定這一餐", "喝": "按下「抽」決定這一杯", "甜": "按下「抽」決定來點什麼甜點" };
-const DONE = { "吃": "就吃這個！", "喝": "就喝這個！", "甜": "就選這個！" };
+const ITEM = { "吃": ["按下「抽」決定這一餐", "就吃這個！"], "喝": ["按下「抽」決定這一杯", "就喝這個！"], "甜": ["按下「抽」決定來點什麼甜點", "就吃這個！"] };
+const askText = c => label(c) === "店家" ? "按下「抽」決定去哪一家" : label(c) === "其他" && modeOf(c) !== "吃" ? "按下「抽」抽一個" : ITEM[modeOf(c)][0];
+const doneText = c => label(c) === "店家" ? "就去這家！" : label(c) === "其他" && modeOf(c) !== "吃" ? "就選這個！" : ITEM[modeOf(c)][1];
 let S = migrate(null), busy = false, from = "home";
 try { S = migrate(JSON.parse(localStorage.getItem("wte") || "{}")); } catch (e) {}
 function save() { try { localStorage.setItem("wte", JSON.stringify(S)); } catch (e) {} }
@@ -168,19 +181,19 @@ function segHTML(el) {
   el.innerHTML = "";
   GROUPS[modeOf(S.cat)].forEach(c => {
     const b = document.createElement("button");
-    b.textContent = c; b.className = c === S.cat ? "on" : ""; b.setAttribute("role", "tab");
+    b.textContent = label(c); b.className = c === S.cat ? "on" : ""; b.setAttribute("role", "tab");
     b.onclick = () => { if (busy) return; S.cat = c; S.memo[modeOf(c)] = c; save(); renderAll(); };
     el.appendChild(b);
   });
 }
 // 結果依「清單＋分類」各存一份，切頁、切分類、重開都還在
 function renderResult() {
-  const r = $("result"), m = modeOf(S.cat), res = S.results[keyOf()], l = items();
+  const r = $("result"), res = S.results[keyOf()], l = items();
   if (res && l.includes(res)) {
-    r.className = "card result done"; $("name").textContent = res; $("hint").textContent = DONE[m]; $("draw").textContent = "再抽一次";
+    r.className = "card result done"; $("name").textContent = res; $("hint").textContent = doneText(S.cat); $("draw").textContent = "再抽一次";
   } else {
     r.className = "card result"; $("name").textContent = "？"; $("draw").textContent = "抽";
-    $("hint").textContent = l.length ? ASK[m] : "這一類還沒有項目，到設定新增";
+    $("hint").textContent = l.length ? askText(S.cat) : "這一類還沒有項目，到設定新增";
   }
   $("draw").disabled = !l.length;
 }
@@ -269,13 +282,13 @@ function delProfile() {
 function draw() {
   if (busy) return;
   const l = items(); if (!l.length) return;
-  const key = keyOf(), m = modeOf(S.cat);
+  const key = keyOf(), cat0 = S.cat;
   const final = pickNext(l, S.results[key], Math.random);
   const r = $("result"), nm = $("name");
   const still = window.matchMedia("(prefers-reduced-motion:reduce)").matches || l.length < 2;
   const finish = () => {
     S.results[key] = final; save(); busy = false;
-    nm.textContent = final; r.className = "card result done"; $("hint").textContent = DONE[m];
+    nm.textContent = final; r.className = "card result done"; $("hint").textContent = doneText(cat0);
     $("draw").disabled = false; $("draw").textContent = "再抽一次";
   };
   busy = true; $("draw").disabled = true; r.className = "card result spin"; $("hint").textContent = "抽籤中…";
@@ -302,7 +315,7 @@ function add() {
 $("addBtn").onclick = add;
 $("newItem").addEventListener("keydown", e => { if (e.key === "Enter") add(); });
 $("resetCat").onclick = () => {
-  if (!confirm("還原「" + cur().name + "」的「" + S.cat + "」預設項目？你加的項目會消失。")) return;
+  if (!confirm("還原「" + cur().name + "」的「" + label(S.cat) + "」預設項目？你加的項目會消失。")) return;
   cur().lists[S.cat] = DEFAULTS[S.cat].slice();
   const r = S.results[keyOf()]; if (r && !items().includes(r)) delete S.results[keyOf()];
   save(); renderList(); renderResult();
