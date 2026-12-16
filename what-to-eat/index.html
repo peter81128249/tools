@@ -15,12 +15,14 @@
 html,body{min-height:100%}
 main{min-height:100vh;min-height:100dvh}
 .head{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:220px}
+.stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:200px}
 .result{width:100%;text-align:center;padding:36px 16px}
 .result .hint{font-size:15px;color:var(--sub);margin-bottom:8px}
 .result .name{font-size:40px;font-weight:700;line-height:1.25;word-break:break-all;min-height:50px}
 .result.spin .name{color:var(--sub)}
 .result.done .name{color:var(--acc)}
+.rt{display:flex;align-items:center}
+.ck{color:var(--acc);font-size:20px;font-weight:600}
 .del{width:44px;height:44px;margin:-10px -12px -10px 0;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .del svg{width:22px;height:22px;stroke:var(--red);fill:none;stroke-width:1.8;stroke-linecap:round}
 .add{display:flex;gap:8px;align-items:center}
@@ -34,11 +36,12 @@ main{min-height:100vh;min-height:100dvh}
     <h1>今天吃喝什麼</h1>
     <button class="icon-btn" id="openSet" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
+  <div class="card"><button class="set" id="pickProf"><span class="k">清單</span><span class="rt"><span class="v" id="profName"></span><span class="chev"></span></span></button></div>
   <div class="seg" id="modes"></div>
   <div class="seg" id="cats" role="tablist"></div>
   <div class="stage">
     <div class="card result" id="result" aria-live="polite">
-      <div class="hint" id="hint">按下「抽」決定這一餐</div>
+      <div class="hint" id="hint"></div>
       <div class="name" id="name">？</div>
     </div>
   </div>
@@ -47,11 +50,21 @@ main{min-height:100vh;min-height:100dvh}
   </div>
 </main>
 
+<main id="picker" hidden>
+  <button class="back" id="closePick"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>返回</button>
+  <h1>選擇清單</h1>
+  <div class="card" id="pickList"></div>
+  <p class="note">到「設定」可以新增、複製、改名、刪除清單。</p>
+</main>
+
 <main id="settings" hidden>
   <button class="back" id="closeSet"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>今天吃喝什麼</button>
   <h1>設定</h1>
 
   <h2>清單</h2>
+  <div class="card" id="profRows"></div>
+
+  <h2 id="itemsH">項目</h2>
   <div class="seg" id="modesSet"></div>
   <div class="seg" id="catsSet"></div>
   <div class="add">
@@ -59,7 +72,7 @@ main{min-height:100vh;min-height:100dvh}
     <button class="btn" id="addBtn">新增</button>
   </div>
   <div class="card" id="list"></div>
-  <button class="btn tinted" id="resetCat">還原這一類的預設清單</button>
+  <button class="btn tinted" id="resetCat">還原這一類的預設項目</button>
 
   <h2>外觀</h2>
   <div class="seg" id="themeSeg">
@@ -77,111 +90,223 @@ const DEFAULTS = {
   "宵夜": ["鹹酥雞","滷味","烤肉串","麻辣燙","泡麵","蚵仔煎","豆花"],
   "手搖飲": ["珍珠奶茶","四季春青茶","楊枝甘露","鮮奶茶","檸檬愛玉","多多綠茶","芝芝莓果","冬瓜檸檬"],
   "咖啡": ["美式","拿鐵","卡布奇諾","冰滴咖啡","摩卡","焦糖瑪奇朵"],
-  "其他": ["柳橙汁","豆漿","氣泡水","運動飲料","紅茶","綠茶","無糖茶","汽水"]
+  "其他": ["柳橙汁","豆漿","氣泡水","運動飲料","紅茶","綠茶","無糖茶","汽水"],
+  "蛋糕烘焙": ["蛋糕","鬆餅","泡芙","可麗餅","布朗尼","瑪德蓮","司康","提拉米蘇"],
+  "冰品": ["冰淇淋","剉冰","雪花冰","冰沙","義式冰淇淋","芒果冰"],
+  "台式甜點": ["豆花","燒仙草","紅豆湯","芋圓","地瓜圓","粉圓冰","湯圓","愛玉"]
 };
-const GROUPS = { "吃": ["早餐","午餐","晚餐","宵夜"], "喝": ["手搖飲","咖啡","其他"] };
+const GROUPS = { "吃": ["早餐","午餐","晚餐","宵夜"], "喝": ["手搖飲","咖啡","其他"], "甜": ["蛋糕烘焙","冰品","台式甜點"] };
+const MODES = Object.keys(GROUPS);
 const CATS = Object.keys(DEFAULTS);
-const modeOf = c => GROUPS["喝"].includes(c) ? "喝" : "吃";
-// 讀取存檔：沒存過的類別用預設，存過的保留（舊版只有 4 類也不會被洗掉）
+const modeOf = c => MODES.find(m => GROUPS[m].includes(c)) || "吃";
+const clone = x => JSON.parse(JSON.stringify(x));
+// 一份清單的內容：沒存過的類別用預設，存過的保留
 function mergeLists(saved) {
-  const lists = JSON.parse(JSON.stringify(DEFAULTS));
-  if (saved && typeof saved === "object") CATS.forEach(c => { if (Array.isArray(saved[c])) lists[c] = saved[c]; });
+  const lists = clone(DEFAULTS);
+  if (saved && typeof saved === "object") CATS.forEach(c => { if (Array.isArray(saved[c])) lists[c] = saved[c].filter(x => typeof x === "string"); });
   return lists;
 }
-// 從清單抽一個；清單超過 1 項時，不抽到上一次的結果
+// 從清單抽一個；超過 1 項時，不抽到上一次的結果
 function pickNext(list, last, rand) {
   if (!list.length) return null;
   const pool = list.length > 1 ? list.filter(x => x !== last) : list;
   return pool[Math.floor(rand() * pool.length)];
 }
+// 讀存檔（新舊版都吃）。舊版只有 lists，變成「預設」清單
+function migrate(p) {
+  p = p && typeof p === "object" ? p : {};
+  let profiles = [];
+  if (Array.isArray(p.profiles)) {
+    profiles = p.profiles.filter(x => x && typeof x.id === "string" && typeof x.name === "string" && x.name)
+      .map(x => ({ id: x.id, name: x.name, lists: mergeLists(x.lists) }));
+  }
+  if (!profiles.some(x => x.id === "default")) profiles.unshift({ id: "default", name: "預設", lists: mergeLists(Array.isArray(p.profiles) ? null : p.lists) });
+  const pid = profiles.some(x => x.id === p.pid) ? p.pid : "default";
+  const cat = CATS.includes(p.cat) ? p.cat : "午餐";
+  const memo = { "吃": "午餐", "喝": "手搖飲", "甜": "蛋糕烘焙" };
+  if (p.memo && typeof p.memo === "object") MODES.forEach(m => { if (GROUPS[m].includes(p.memo[m])) memo[m] = p.memo[m]; });
+  memo[modeOf(cat)] = cat;
+  const results = {};
+  if (p.results && typeof p.results === "object") Object.keys(p.results).forEach(k => {
+    const [id, c] = k.split("|"); const pr = profiles.find(x => x.id === id);
+    if (pr && CATS.includes(c) && pr.lists[c].includes(p.results[k])) results[k] = p.results[k];
+  });
+  const theme = ["auto", "light", "dark"].includes(p.theme) ? p.theme : "auto";
+  return { theme, profiles, pid, cat, memo, results };
+}
+// 清單名稱檢查：回傳錯誤訊息，沒問題回傳 ""
+function nameError(name, profiles, selfId) {
+  if (!name) return "名稱不能空白";
+  if (name.length > 12) return "名稱最多 12 個字";
+  if (profiles.some(x => x.name === name && x.id !== selfId)) return "已經有同名的清單";
+  return "";
+}
 /*END*/
 
 const $ = id => document.getElementById(id);
-const S = { theme: "auto", cat: "午餐", memo: { "吃": "午餐", "喝": "手搖飲" }, lists: mergeLists(null), last: {} };
-try {
-  const p = JSON.parse(localStorage.getItem("wte") || "{}");
-  if (p.theme) S.theme = p.theme;
-  if (CATS.includes(p.cat)) S.cat = p.cat;
-  S.lists = mergeLists(p.lists);
-  if (p.memo) ["吃","喝"].forEach(m => { if (GROUPS[m].includes(p.memo[m])) S.memo[m] = p.memo[m]; });
-  if (p.last) S.last = p.last;
-} catch (e) {}
+const ASK = { "吃": "按下「抽」決定這一餐", "喝": "按下「抽」決定這一杯", "甜": "按下「抽」決定來點什麼甜點" };
+const DONE = { "吃": "就吃這個！", "喝": "就喝這個！", "甜": "就選這個！" };
+let S = migrate(null), busy = false, from = "home";
+try { S = migrate(JSON.parse(localStorage.getItem("wte") || "{}")); } catch (e) {}
 function save() { try { localStorage.setItem("wte", JSON.stringify(S)); } catch (e) {} }
 function applyTheme() { if (S.theme === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", S.theme); }
+const cur = () => S.profiles.find(x => x.id === S.pid);
+const keyOf = () => S.pid + "|" + S.cat;
+const items = () => cur().lists[S.cat];
+function show(id) { ["home", "picker", "settings"].forEach(x => $(x).hidden = x !== id); window.scrollTo(0, 0); }
 
-let busy = false, timer = 0;
-function segHTML(el, onPick) {
-  el.innerHTML = "";
-  GROUPS[modeOf(S.cat)].forEach(c => {
-    const b = document.createElement("button");
-    b.textContent = c; b.className = c === S.cat ? "on" : ""; b.setAttribute("role", "tab");
-    b.onclick = () => { if (busy) return; S.cat = c; S.memo[modeOf(c)] = c; save(); renderAll(); onPick && onPick(); };
-    el.appendChild(b);
-  });
-}
 function modeHTML(el) {
   el.innerHTML = "";
-  ["吃","喝"].forEach(m => {
+  MODES.forEach(m => {
     const b = document.createElement("button");
     b.textContent = m; b.className = m === modeOf(S.cat) ? "on" : "";
     b.onclick = () => { if (busy || m === modeOf(S.cat)) return; S.memo[modeOf(S.cat)] = S.cat; S.cat = S.memo[m]; save(); renderAll(); };
     el.appendChild(b);
   });
 }
-function resetResult() {
-  const r = $("result"); r.className = "card result";
-  $("hint").textContent = S.lists[S.cat].length ? (modeOf(S.cat) === "喝" ? "按下「抽」決定這一杯" : "按下「抽」決定這一餐") : "這一類還沒有項目，到設定新增";
-  $("name").textContent = "？";
-  $("draw").disabled = !S.lists[S.cat].length; $("draw").textContent = "抽";
+function segHTML(el) {
+  el.innerHTML = "";
+  GROUPS[modeOf(S.cat)].forEach(c => {
+    const b = document.createElement("button");
+    b.textContent = c; b.className = c === S.cat ? "on" : ""; b.setAttribute("role", "tab");
+    b.onclick = () => { if (busy) return; S.cat = c; S.memo[modeOf(c)] = c; save(); renderAll(); };
+    el.appendChild(b);
+  });
+}
+// 結果依「清單＋分類」各存一份，切頁、切分類、重開都還在
+function renderResult() {
+  const r = $("result"), m = modeOf(S.cat), res = S.results[keyOf()], l = items();
+  if (res && l.includes(res)) {
+    r.className = "card result done"; $("name").textContent = res; $("hint").textContent = DONE[m]; $("draw").textContent = "再抽一次";
+  } else {
+    r.className = "card result"; $("name").textContent = "？"; $("draw").textContent = "抽";
+    $("hint").textContent = l.length ? ASK[m] : "這一類還沒有項目，到設定新增";
+  }
+  $("draw").disabled = !l.length;
 }
 function renderList() {
   const box = $("list"); box.innerHTML = "";
-  const items = S.lists[S.cat];
-  if (!items.length) { box.innerHTML = '<div class="empty">還沒有項目</div>'; return; }
-  items.forEach((t, i) => {
+  const l = items();
+  if (!l.length) { box.innerHTML = '<div class="empty">還沒有項目</div>'; return; }
+  l.forEach((t, i) => {
     const row = document.createElement("div"); row.className = "set";
     const k = document.createElement("span"); k.className = "k"; k.textContent = t;
     const d = document.createElement("button"); d.className = "del"; d.setAttribute("aria-label", "刪除 " + t);
     d.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>';
-    d.onclick = () => { items.splice(i, 1); save(); renderList(); resetResult(); };
+    d.onclick = () => { l.splice(i, 1); if (S.results[keyOf()] === t) delete S.results[keyOf()]; save(); renderList(); renderResult(); };
     row.append(k, d); box.appendChild(row);
   });
 }
-function renderAll() { modeHTML($("modes")); modeHTML($("modesSet")); segHTML($("cats")); segHTML($("catsSet")); renderList(); resetResult();
-  document.querySelectorAll("#themeSeg button").forEach(b => b.className = b.dataset.t === S.theme ? "on" : ""); }
+function row(label, val, onclick, cls) {
+  const b = document.createElement("button"); b.className = "set";
+  const k = document.createElement("span"); k.className = "k" + (cls ? " " + cls : ""); k.textContent = label;
+  b.appendChild(k);
+  if (val !== undefined) { const rt = document.createElement("span"); rt.className = "rt";
+    const v = document.createElement("span"); v.className = "v"; v.textContent = val;
+    const c = document.createElement("span"); c.className = "chev"; rt.append(v, c); b.appendChild(rt); }
+  b.onclick = onclick; return b;
+}
+function renderProfiles() {
+  const box = $("profRows"); box.innerHTML = "";
+  const isDef = S.pid === "default";
+  box.appendChild(row("目前清單", cur().name, () => openPicker("settings")));
+  box.appendChild(row("新增清單", undefined, newProfile));
+  box.appendChild(row("複製這份清單", undefined, copyProfile));
+  if (!isDef) { box.appendChild(row("重新命名", undefined, renameProfile)); box.appendChild(row("刪除這份清單", undefined, delProfile, "text-red")); }
+  $("itemsH").textContent = "「" + cur().name + "」的項目";
+}
+function renderPicker() {
+  const box = $("pickList"); box.innerHTML = "";
+  S.profiles.forEach(p => {
+    const b = document.createElement("button"); b.className = "set";
+    const k = document.createElement("span"); k.className = "k"; k.textContent = p.name;
+    const v = document.createElement("span"); v.className = "ck"; v.textContent = p.id === S.pid ? "✓" : "";
+    b.append(k, v);
+    b.onclick = () => { if (busy) return; S.pid = p.id; save(); renderAll(); show(from); };
+    box.appendChild(b);
+  });
+}
+function renderAll() {
+  modeHTML($("modes")); modeHTML($("modesSet")); segHTML($("cats")); segHTML($("catsSet"));
+  $("profName").textContent = cur().name;
+  renderProfiles(); renderPicker(); renderList(); renderResult();
+  document.querySelectorAll("#themeSeg button").forEach(b => b.className = b.dataset.t === S.theme ? "on" : "");
+}
+function openPicker(f) { if (busy) return; from = f; renderPicker(); show("picker"); }
+
+function askName(msg, init) {
+  const n = prompt(msg, init || ""); if (n === null) return null;
+  return n.trim();
+}
+function newProfile() {
+  const n = askName("新清單名稱（例如：爸爸、媽媽、公司）"); if (n === null) return;
+  const err = nameError(n, S.profiles, null); if (err) return alert(err);
+  const base = S.profiles.find(x => x.id === "default");
+  const id = "p" + Date.now().toString(36) + Math.floor(Math.random() * 1e4);
+  S.profiles.push({ id, name: n, lists: clone(base.lists) }); S.pid = id; save(); renderAll();
+}
+function copyProfile() {
+  const n = askName("複製成新清單，名稱：", cur().name + " 副本"); if (n === null) return;
+  const err = nameError(n, S.profiles, null); if (err) return alert(err);
+  const id = "p" + Date.now().toString(36) + Math.floor(Math.random() * 1e4);
+  const src = cur(); S.profiles.push({ id, name: n, lists: clone(src.lists) });
+  CATS.forEach(c => { const r = S.results[src.id + "|" + c]; if (r) S.results[id + "|" + c] = r; });
+  S.pid = id; save(); renderAll();
+}
+function renameProfile() {
+  const n = askName("清單新名稱：", cur().name); if (n === null) return;
+  const err = nameError(n, S.profiles, S.pid); if (err) return alert(err);
+  cur().name = n; save(); renderAll();
+}
+function delProfile() {
+  if (S.pid === "default" || !confirm("刪除清單「" + cur().name + "」？裡面的項目會一起消失。")) return;
+  const id = S.pid;
+  S.profiles = S.profiles.filter(x => x.id !== id);
+  Object.keys(S.results).forEach(k => { if (k.split("|")[0] === id) delete S.results[k]; });
+  S.pid = "default"; save(); renderAll();
+}
 
 function draw() {
   if (busy) return;
-  const list = S.lists[S.cat]; if (!list.length) return;
-  const final = pickNext(list, S.last[S.cat], Math.random);
+  const l = items(); if (!l.length) return;
+  const key = keyOf(), m = modeOf(S.cat);
+  const final = pickNext(l, S.results[key], Math.random);
   const r = $("result"), nm = $("name");
-  const still = window.matchMedia("(prefers-reduced-motion:reduce)").matches || list.length < 2;
+  const still = window.matchMedia("(prefers-reduced-motion:reduce)").matches || l.length < 2;
   const finish = () => {
-    nm.textContent = final; r.className = "card result done"; $("hint").textContent = modeOf(S.cat) === "喝" ? "就喝這個！" : "就吃這個！";
-    S.last[S.cat] = final; save(); busy = false; $("draw").disabled = false; $("draw").textContent = "再抽一次";
+    S.results[key] = final; save(); busy = false;
+    nm.textContent = final; r.className = "card result done"; $("hint").textContent = DONE[m];
+    $("draw").disabled = false; $("draw").textContent = "再抽一次";
   };
   busy = true; $("draw").disabled = true; r.className = "card result spin"; $("hint").textContent = "抽籤中…";
   if (still) return finish();
   let n = 0, delay = 60; const total = 16;
   const tick = () => {
-    nm.textContent = list[Math.floor(Math.random() * list.length)];
+    nm.textContent = l[Math.floor(Math.random() * l.length)];
     if (++n >= total) return finish();
-    delay += 12; timer = setTimeout(tick, delay);
+    delay += 12; setTimeout(tick, delay);
   };
   tick();
 }
 
 $("draw").onclick = draw;
-$("openSet").onclick = () => { $("home").hidden = true; $("settings").hidden = false; window.scrollTo(0, 0); };
-$("closeSet").onclick = () => { $("settings").hidden = true; $("home").hidden = false; renderAll(); };
+$("openSet").onclick = () => { if (busy) return; renderAll(); show("settings"); };
+$("closeSet").onclick = () => { renderAll(); show("home"); };
+$("pickProf").onclick = () => openPicker("home");
+$("closePick").onclick = () => show(from);
 function add() {
   const v = $("newItem").value.trim(); if (!v) return;
-  if (!S.lists[S.cat].includes(v)) S.lists[S.cat].push(v);
-  $("newItem").value = ""; save(); renderList(); resetResult();
+  if (!items().includes(v)) items().push(v);
+  $("newItem").value = ""; save(); renderList(); renderResult();
 }
 $("addBtn").onclick = add;
 $("newItem").addEventListener("keydown", e => { if (e.key === "Enter") add(); });
-$("resetCat").onclick = () => { if (confirm("還原「" + S.cat + "」的預設清單？你加的項目會消失。")) { S.lists[S.cat] = DEFAULTS[S.cat].slice(); save(); renderList(); resetResult(); } };
+$("resetCat").onclick = () => {
+  if (!confirm("還原「" + cur().name + "」的「" + S.cat + "」預設項目？你加的項目會消失。")) return;
+  cur().lists[S.cat] = DEFAULTS[S.cat].slice();
+  const r = S.results[keyOf()]; if (r && !items().includes(r)) delete S.results[keyOf()];
+  save(); renderList(); renderResult();
+};
 document.querySelectorAll("#themeSeg button").forEach(b => b.onclick = () => { S.theme = b.dataset.t; save(); applyTheme(); renderAll(); });
 applyTheme(); renderAll();
 </script>
