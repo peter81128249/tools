@@ -27,10 +27,10 @@ h2{margin:0;font-size:13px;font-weight:500;color:var(--sub);padding:0 16px}
 .card{background:var(--card);border-radius:16px;overflow:hidden}
 .pad{padding:16px;display:flex;flex-direction:column;gap:10px}
 .big{font-size:34px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
-.row{display:grid;grid-template-columns:1fr 84px 84px;align-items:center;width:100%;padding:10px 16px;min-height:56px;text-align:left;background:var(--card);border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:1fr 110px;align-items:center;width:100%;padding:10px 16px;min-height:56px;text-align:left;background:var(--card);border-top:1px solid var(--line)}
 .row.on{background:var(--sel)}
-.row .num{text-align:right;font-size:16px;font-variant-numeric:tabular-nums}
-.th{display:grid;grid-template-columns:1fr 84px 84px;padding:10px 16px 8px;font-size:12px;color:var(--sub)}
+.row .num{text-align:right;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.th{display:grid;grid-template-columns:1fr 110px;padding:10px 16px 8px;font-size:12px;color:var(--sub)}
 .th span:not(:first-child){text-align:right}
 .badge{width:34px;height:34px;border-radius:50%;background:var(--badge);color:var(--badget);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .up{color:var(--up)}.down{color:var(--down)}
@@ -54,20 +54,15 @@ h2{margin:0;font-size:13px;font-weight:500;color:var(--sub);padding:0 16px}
   <div class="head">
     <div><h1>匯率</h1><div class="sub" id="meta">載入中…</div></div>
     <div class="tools">
-      <span class="tag" id="tag" hidden>買賣價為估算</span>
       <button class="gear" id="openSet" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
-  </div>
-  <div class="seg" id="seg">
-    <button data-m="spot" class="on">即期</button>
-    <button data-m="cash">現金</button>
   </div>
   <div class="card pad" id="detail">
     <div style="display:flex;justify-content:space-between;align-items:flex-start">
       <div>
         <div style="font-size:15px;font-weight:600" id="selTitle"></div>
         <div class="big" id="selSell"></div>
-        <div class="sub" id="selBuy"></div>
+        <div class="sub">中間價 · 對新台幣</div>
       </div>
       <div id="selChg" style="font-size:15px;font-weight:600;padding-top:3px"></div>
     </div>
@@ -75,7 +70,7 @@ h2{margin:0;font-size:13px;font-weight:500;color:var(--sub);padding:0 16px}
     <div class="legend"><span id="t0"></span><span>中間價走勢</span><span id="t1"></span></div>
   </div>
   <div class="card">
-    <div class="th"><span>幣別</span><span>買入</span><span>賣出</span></div>
+    <div class="th"><span>幣別</span><span>中間價</span></div>
     <div id="rows"></div>
   </div>
   <p class="note" id="foot"></p>
@@ -101,12 +96,12 @@ h2{margin:0;font-size:13px;font-weight:500;color:var(--sub);padding:0 16px}
     <div class="set"><span class="k">價格類型</span><span class="v">中間價</span></div>
     <div class="set"><span class="k">來源更新</span><span class="v" id="srcTime"></span></div>
     <div class="set"><span class="k">網頁檢查更新</span><span class="v">每 3 小時</span></div>
-    <div class="text">買入／賣出為「中間價 ± 估算價差」換算，非銀行實際牌告。來源約每日更新一次，折線圖為每次更新累積的中間價。</div>
+    <div class="text">顯示的是中間價，不是銀行的買入／賣出牌告。來源約每日更新一次，折線圖為每次更新累積的中間價。</div>
   </div>
 </main>
 
 <script>
-const S = { mode: "spot", sel: "USD", latest: null, hist: [], theme: "auto", hidden: [] };
+const S = { sel: "USD", latest: null, hist: [], theme: "auto", hidden: [] };
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => (n < 1 ? n.toFixed(4) : n.toFixed(2));
 const chgTxt = (c) => (c > 0 ? "▲ +" : c < 0 ? "▼ " : "") + c.toFixed(2) + "%";
@@ -130,28 +125,25 @@ function render() {
   const all = Object.keys(L.currencies), codes = all.filter((c) => !S.hidden.includes(c));
   if (!codes.includes(S.sel)) S.sel = codes[0] || null;
 
-  $("seg").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.m === S.mode));
   $("themeSeg").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.t === S.theme));
   $("curList").innerHTML = all.map((c) => `<button class="set" role="switch" aria-checked="${!S.hidden.includes(c)}" data-cur="${c}"><span class="k">${esc(L.currencies[c].name)}　<span class="sub">${c}</span></span><span class="sw" aria-hidden="true"></span></button>`).join("");
   $("srcName").textContent = L.source;
   $("srcTime").textContent = tw(L.sourceTime);
 
   $("meta").textContent = `來源更新 ${tw(L.sourceTime)}`;
-  $("tag").hidden = !L.estimated;
   $("detail").hidden = !S.sel;
   $("rows").innerHTML = codes.length ? codes.map((c) => {
-    const d = L.currencies[c], p = d[S.mode];
-    return `<button class="row ${c === S.sel ? "on" : ""}" data-r="${c}"><span style="display:flex;align-items:center;gap:10px"><span class="badge">${c}</span><span style="text-align:left"><div style="font-size:16px;font-weight:600">${esc(d.name)}</div><div style="font-size:12px;font-weight:500" class="${chgCls(d.chg)}">${chgTxt(d.chg)}</div></span></span><span class="num">${fmt(p[0])}</span><span class="num" style="font-weight:600">${fmt(p[1])}</span></button>`;
+    const d = L.currencies[c];
+    return `<button class="row ${c === S.sel ? "on" : ""}" data-r="${c}"><span style="display:flex;align-items:center;gap:10px"><span class="badge">${c}</span><span style="text-align:left"><div style="font-size:16px;font-weight:600">${esc(d.name)}</div><div style="font-size:12px;font-weight:500" class="${chgCls(d.chg)}">${chgTxt(d.chg)}</div></span></span><span class="num">${fmt(d.mid)}</span></button>`;
   }).join("") : `<div class="empty">沒有要顯示的幣別，請到設定開啟。</div>`;
   if (S.sel) {
-    const cur = L.currencies[S.sel], p = cur[S.mode];
+    const cur = L.currencies[S.sel];
     $("selTitle").innerHTML = `${esc(cur.name)}　<span class="sub" style="font-weight:400">${S.sel}/TWD</span>`;
-    $("selSell").textContent = fmt(p[1]);
-    $("selBuy").textContent = `賣出價 · 買入 ${fmt(p[0])}`;
+    $("selSell").textContent = fmt(cur.mid);
     $("selChg").textContent = chgTxt(cur.chg); $("selChg").className = chgCls(cur.chg);
     drawChart();
   }
-  $("foot").textContent = `買入／賣出為銀行對顧客的價格（TWD），本頁為估算值，非銀行實際牌告。折線圖為中間價，自 ${tw(S.hist[0] ? S.hist[0].t : L.sourceTime)} 起累積。`;
+  $("foot").textContent = `價格為 1 單位外幣兌換新台幣（TWD）的中間價，非銀行買入／賣出牌告。折線圖自 ${tw(S.hist[0] ? S.hist[0].t : L.sourceTime)} 起累積。`;
 }
 
 function drawChart() {
@@ -176,8 +168,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.id === "openSet") { location.hash = "settings"; return; }
   if (b.id === "closeSet") { history.length > 1 && location.hash === "#settings" ? history.back() : (location.hash = ""); return; }
-  if (b.dataset.m) S.mode = b.dataset.m;
-  else if (b.dataset.t) { S.theme = b.dataset.t; applyTheme(); save(); }
+  if (b.dataset.t) { S.theme = b.dataset.t; applyTheme(); save(); }
   else if (b.dataset.cur) { const c = b.dataset.cur; S.hidden = S.hidden.includes(c) ? S.hidden.filter((x) => x !== c) : S.hidden.concat(c); save(); }
   else if (b.dataset.r) S.sel = b.dataset.r;
   else return;
