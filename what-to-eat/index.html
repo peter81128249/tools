@@ -233,7 +233,7 @@ function renderProfiles() {
   const box = $("profRows"); box.innerHTML = "";
   const isDef = S.pid === "default";
   box.appendChild(row("目前清單", cur().name, () => openPicker("settings")));
-  box.appendChild(row("新增清單", undefined, newProfile));
+  box.appendChild(row("新增清單", undefined, () => { if (newProfile()) gotoItems(); }));
   box.appendChild(row("複製這份清單", undefined, copyProfile));
   if (!isDef) { box.appendChild(row("重新命名", undefined, renameProfile)); box.appendChild(row("刪除這份清單", undefined, delProfile, "text-red")); }
   $("itemsH").textContent = "「" + cur().name + "」的項目";
@@ -318,7 +318,9 @@ $("openSet").onclick = () => { if (busy) return; renderAll(); show("settings"); 
 $("closeSet").onclick = () => { renderAll(); show("home"); };
 $("pickProf").onclick = () => openPicker("home");
 $("closePick").onclick = () => show(from);
-$("pickNew").onclick = () => { if (!busy && newProfile()) show(from); };
+// 新增清單後，直接帶到設定頁的項目區，讓人設定自己的品項
+function gotoItems() { show("settings"); const h = $("itemsH"); if (h.scrollIntoView) h.scrollIntoView({ block: "start" }); $("newItem").focus(); }
+$("pickNew").onclick = () => { if (!busy && newProfile()) gotoItems(); };
 function add() {
   const v = $("newItem").value.trim(); if (!v) return;
   if (!items().includes(v)) items().push(v);
