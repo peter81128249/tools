@@ -1,15 +1,11 @@
 #!/usr/bin/env python3
-"""抓取 TWD 即時中間價（open.er-api.com），依估算價差換成買入/賣出，寫入 data/*.json。"""
+"""抓取 TWD 中間價（open.er-api.com），寫入 data/*.json。"""
 import json, urllib.request, datetime, pathlib, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 URL = "https://open.er-api.com/v6/latest/TWD"
-# 單邊價差（%）：(即期, 現金)。買入 = 中間價 × (1 - h%)，賣出 = 中間價 × (1 + h%)。可自行調整。
-HALF_SPREAD = {
-    "USD": (0.16, 1.05), "JPY": (0.95, 1.95), "EUR": (0.25, 1.65), "CNY": (0.55, 1.80),
-    "HKD": (0.50, 1.75), "GBP": (0.47, 2.10), "AUD": (0.50, 2.15), "KRW": (2.15, 5.85),
-}
+CURRENCIES = ["USD", "JPY", "EUR", "CNY", "HKD", "GBP", "AUD", "KRW"]
 NAMES = {"USD": "美元", "JPY": "日圓", "EUR": "歐元", "CNY": "人民幣",
          "HKD": "港幣", "GBP": "英鎊", "AUD": "澳幣", "KRW": "韓元"}
 KEEP = 400  # 歷史最多保留點數（來源約每日一筆，約 13 個月；超過自動刪除最舊的）
@@ -23,7 +19,7 @@ def main():
         sys.exit("來源回傳失敗: %s" % src.get("error-type"))
 
     src_time = datetime.datetime.fromtimestamp(src["time_last_update_unix"], datetime.timezone.utc)
-    mid = {c: 1.0 / src["rates"][c] for c in HALF_SPREAD}  # 1 單位外幣 = ? TWD
+    mid = {c: 1.0 / src["rates"][c] for c in CURRENCIES}  # 1 單位外幣 = ? TWD
 
     hist_path = DATA / "history.json"
     hist = json.loads(hist_path.read_text()) if hist_path.exists() else []
@@ -35,17 +31,14 @@ def main():
     prev = hist[-2]["mid"] if len(hist) >= 2 else None
 
     cur = {}
-    for c, (sp, ca) in HALF_SPREAD.items():
+    for c in CURRENCIES:
         m = mid[c]
         cur[c] = {
             "name": NAMES[c], "mid": round(m, 6),
-            "spot": [round(m * (1 - sp / 100), 6), round(m * (1 + sp / 100), 6)],
-            "cash": [round(m * (1 - ca / 100), 6), round(m * (1 + ca / 100), 6)],
-            "spread": {"spot": sp, "cash": ca},
             "chg": round((m / prev[c] - 1) * 100, 2) if prev else 0.0,
         }
     latest = {
-        "source": "open.er-api.com（中間價）", "estimated": True,
+        "source": "open.er-api.com（中間價）",
         "sourceTime": t,
         "fetchedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "currencies": cur,
