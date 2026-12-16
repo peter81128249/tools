@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>今天吃什麼</title>
+<title>今天吃喝什麼</title>
 <meta name="theme-color" content="#FF9500">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="吃什麼">
+<meta name="apple-mobile-web-app-title" content="吃喝">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png">
-<meta name="description" content="不知道吃什麼？一鍵抽籤。">
+<meta name="description" content="不知道吃什麼、喝什麼？一鍵抽籤。">
 <link rel="stylesheet" href="../shared/ios.css">
 <style>
 html,body{min-height:100%}
@@ -31,9 +31,10 @@ main{min-height:100vh;min-height:100dvh}
 <body>
 <main id="home">
   <div class="head">
-    <h1>今天吃什麼</h1>
+    <h1>今天吃喝什麼</h1>
     <button class="icon-btn" id="openSet" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
+  <div class="seg" id="modes"></div>
   <div class="seg" id="cats" role="tablist"></div>
   <div class="stage">
     <div class="card result" id="result" aria-live="polite">
@@ -47,13 +48,14 @@ main{min-height:100vh;min-height:100dvh}
 </main>
 
 <main id="settings" hidden>
-  <button class="back" id="closeSet"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>今天吃什麼</button>
+  <button class="back" id="closeSet"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>今天吃喝什麼</button>
   <h1>設定</h1>
 
-  <h2>餐點清單</h2>
+  <h2>清單</h2>
+  <div class="seg" id="modesSet"></div>
   <div class="seg" id="catsSet"></div>
   <div class="add">
-    <input class="field" id="newItem" placeholder="新增餐點" maxlength="20" enterkeyhint="done">
+    <input class="field" id="newItem" placeholder="新增項目" maxlength="20" enterkeyhint="done">
     <button class="btn" id="addBtn">新增</button>
   </div>
   <div class="card" id="list"></div>
@@ -72,9 +74,20 @@ const DEFAULTS = {
   "早餐": ["蛋餅","燒餅油條","飯糰","三明治","鍋貼","蘿蔔糕","漢堡","豆漿配饅頭"],
   "午餐": ["滷肉飯","雞腿便當","排骨便當","牛肉麵","水餃","炒飯","麵線","咖哩飯","日式丼飯","自助餐"],
   "晚餐": ["火鍋","燒肉","義大利麵","壽司","川菜","熱炒","牛排","拉麵","越南河粉","燒臘飯"],
-  "宵夜": ["鹹酥雞","滷味","烤肉串","麻辣燙","泡麵","蚵仔煎","豆花"]
+  "宵夜": ["鹹酥雞","滷味","烤肉串","麻辣燙","泡麵","蚵仔煎","豆花"],
+  "手搖飲": ["珍珠奶茶","四季春青茶","楊枝甘露","鮮奶茶","檸檬愛玉","多多綠茶","芝芝莓果","冬瓜檸檬"],
+  "咖啡": ["美式","拿鐵","卡布奇諾","冰滴咖啡","摩卡","焦糖瑪奇朵"],
+  "其他": ["柳橙汁","豆漿","氣泡水","運動飲料","紅茶","綠茶","無糖茶","汽水"]
 };
+const GROUPS = { "吃": ["早餐","午餐","晚餐","宵夜"], "喝": ["手搖飲","咖啡","其他"] };
 const CATS = Object.keys(DEFAULTS);
+const modeOf = c => GROUPS["喝"].includes(c) ? "喝" : "吃";
+// 讀取存檔：沒存過的類別用預設，存過的保留（舊版只有 4 類也不會被洗掉）
+function mergeLists(saved) {
+  const lists = JSON.parse(JSON.stringify(DEFAULTS));
+  if (saved && typeof saved === "object") CATS.forEach(c => { if (Array.isArray(saved[c])) lists[c] = saved[c]; });
+  return lists;
+}
 // 從清單抽一個；清單超過 1 項時，不抽到上一次的結果
 function pickNext(list, last, rand) {
   if (!list.length) return null;
@@ -84,12 +97,13 @@ function pickNext(list, last, rand) {
 /*END*/
 
 const $ = id => document.getElementById(id);
-const S = { theme: "auto", cat: "午餐", lists: JSON.parse(JSON.stringify(DEFAULTS)), last: {} };
+const S = { theme: "auto", cat: "午餐", memo: { "吃": "午餐", "喝": "手搖飲" }, lists: mergeLists(null), last: {} };
 try {
   const p = JSON.parse(localStorage.getItem("wte") || "{}");
   if (p.theme) S.theme = p.theme;
   if (CATS.includes(p.cat)) S.cat = p.cat;
-  if (p.lists) CATS.forEach(c => { if (Array.isArray(p.lists[c])) S.lists[c] = p.lists[c]; });
+  S.lists = mergeLists(p.lists);
+  if (p.memo) ["吃","喝"].forEach(m => { if (GROUPS[m].includes(p.memo[m])) S.memo[m] = p.memo[m]; });
   if (p.last) S.last = p.last;
 } catch (e) {}
 function save() { try { localStorage.setItem("wte", JSON.stringify(S)); } catch (e) {} }
@@ -98,23 +112,32 @@ function applyTheme() { if (S.theme === "auto") document.documentElement.removeA
 let busy = false, timer = 0;
 function segHTML(el, onPick) {
   el.innerHTML = "";
-  CATS.forEach(c => {
+  GROUPS[modeOf(S.cat)].forEach(c => {
     const b = document.createElement("button");
     b.textContent = c; b.className = c === S.cat ? "on" : ""; b.setAttribute("role", "tab");
-    b.onclick = () => { if (busy) return; S.cat = c; save(); renderAll(); onPick && onPick(); };
+    b.onclick = () => { if (busy) return; S.cat = c; S.memo[modeOf(c)] = c; save(); renderAll(); onPick && onPick(); };
+    el.appendChild(b);
+  });
+}
+function modeHTML(el) {
+  el.innerHTML = "";
+  ["吃","喝"].forEach(m => {
+    const b = document.createElement("button");
+    b.textContent = m; b.className = m === modeOf(S.cat) ? "on" : "";
+    b.onclick = () => { if (busy || m === modeOf(S.cat)) return; S.memo[modeOf(S.cat)] = S.cat; S.cat = S.memo[m]; save(); renderAll(); };
     el.appendChild(b);
   });
 }
 function resetResult() {
   const r = $("result"); r.className = "card result";
-  $("hint").textContent = S.lists[S.cat].length ? "按下「抽」決定這一餐" : "這一類還沒有餐點，到設定新增";
+  $("hint").textContent = S.lists[S.cat].length ? (modeOf(S.cat) === "喝" ? "按下「抽」決定這一杯" : "按下「抽」決定這一餐") : "這一類還沒有項目，到設定新增";
   $("name").textContent = "？";
   $("draw").disabled = !S.lists[S.cat].length; $("draw").textContent = "抽";
 }
 function renderList() {
   const box = $("list"); box.innerHTML = "";
   const items = S.lists[S.cat];
-  if (!items.length) { box.innerHTML = '<div class="empty">還沒有餐點</div>'; return; }
+  if (!items.length) { box.innerHTML = '<div class="empty">還沒有項目</div>'; return; }
   items.forEach((t, i) => {
     const row = document.createElement("div"); row.className = "set";
     const k = document.createElement("span"); k.className = "k"; k.textContent = t;
@@ -124,7 +147,7 @@ function renderList() {
     row.append(k, d); box.appendChild(row);
   });
 }
-function renderAll() { segHTML($("cats")); segHTML($("catsSet")); renderList(); resetResult();
+function renderAll() { modeHTML($("modes")); modeHTML($("modesSet")); segHTML($("cats")); segHTML($("catsSet")); renderList(); resetResult();
   document.querySelectorAll("#themeSeg button").forEach(b => b.className = b.dataset.t === S.theme ? "on" : ""); }
 
 function draw() {
@@ -134,7 +157,7 @@ function draw() {
   const r = $("result"), nm = $("name");
   const still = window.matchMedia("(prefers-reduced-motion:reduce)").matches || list.length < 2;
   const finish = () => {
-    nm.textContent = final; r.className = "card result done"; $("hint").textContent = "就吃這個！";
+    nm.textContent = final; r.className = "card result done"; $("hint").textContent = modeOf(S.cat) === "喝" ? "就喝這個！" : "就吃這個！";
     S.last[S.cat] = final; save(); busy = false; $("draw").disabled = false; $("draw").textContent = "再抽一次";
   };
   busy = true; $("draw").disabled = true; r.className = "card result spin"; $("hint").textContent = "抽籤中…";
@@ -158,7 +181,7 @@ function add() {
 }
 $("addBtn").onclick = add;
 $("newItem").addEventListener("keydown", e => { if (e.key === "Enter") add(); });
-$("resetCat").onclick = () => { if (confirm("還原「" + S.cat + "」的預設清單？你加的餐點會消失。")) { S.lists[S.cat] = DEFAULTS[S.cat].slice(); save(); renderList(); resetResult(); } };
+$("resetCat").onclick = () => { if (confirm("還原「" + S.cat + "」的預設清單？你加的項目會消失。")) { S.lists[S.cat] = DEFAULTS[S.cat].slice(); save(); renderList(); resetResult(); } };
 document.querySelectorAll("#themeSeg button").forEach(b => b.onclick = () => { S.theme = b.dataset.t; save(); applyTheme(); renderAll(); });
 applyTheme(); renderAll();
 </script>
