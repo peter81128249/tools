@@ -1,7 +1,7 @@
 # 匯率查詢 STATUS
 
 - **網址**：https://peter81128249.github.io/tools/fx-rate/
-- **版本**：fx-rate-v1（git tag）
+- **版本**：v1
 - **發布**：push 到 main 就上線（GitHub Pages，main 根目錄）
 
 ## 現況
