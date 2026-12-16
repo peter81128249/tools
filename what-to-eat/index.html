@@ -24,6 +24,7 @@ main{--z:1;zoom:var(--z);min-height:calc(100vh / var(--z));min-height:calc(100dv
 .result.spin .name{color:var(--sub)}
 .result.done .name{color:var(--acc)}
 .rt{display:flex;align-items:center}
+.acc{color:var(--acc)}
 .ck{color:var(--acc);font-size:20px;font-weight:600}
 .del{width:44px;height:44px;margin:-10px -12px -10px 0;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .del svg{width:22px;height:22px;stroke:var(--red);fill:none;stroke-width:1.8;stroke-linecap:round}
@@ -56,7 +57,8 @@ main{--z:1;zoom:var(--z);min-height:calc(100vh / var(--z));min-height:calc(100dv
   <button class="back" id="closePick"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>返回</button>
   <h1>選擇清單</h1>
   <div class="card" id="pickList"></div>
-  <p class="note">到「設定」可以新增、複製、改名、刪除清單。</p>
+  <div class="card"><button class="set" id="pickNew"><span class="k acc">新增清單</span></button></div>
+  <p class="note">到「設定」可以複製、改名、刪除清單。</p>
 </main>
 
 <main id="settings" hidden>
@@ -261,11 +263,11 @@ function askName(msg, init) {
   return n.trim();
 }
 function newProfile() {
-  const n = askName("新清單名稱（例如：爸爸、媽媽、公司）"); if (n === null) return;
-  const err = nameError(n, S.profiles, null); if (err) return alert(err);
+  const n = askName("新清單名稱（例如：爸爸、媽媽、公司）"); if (n === null) return false;
+  const err = nameError(n, S.profiles, null); if (err) { alert(err); return false; }
   const base = S.profiles.find(x => x.id === "default");
   const id = "p" + Date.now().toString(36) + Math.floor(Math.random() * 1e4);
-  S.profiles.push({ id, name: n, lists: clone(base.lists) }); S.pid = id; save(); renderAll();
+  S.profiles.push({ id, name: n, lists: clone(base.lists) }); S.pid = id; save(); renderAll(); return true;
 }
 function copyProfile() {
   const n = askName("複製成新清單，名稱：", cur().name + " 副本"); if (n === null) return;
@@ -316,6 +318,7 @@ $("openSet").onclick = () => { if (busy) return; renderAll(); show("settings"); 
 $("closeSet").onclick = () => { renderAll(); show("home"); };
 $("pickProf").onclick = () => openPicker("home");
 $("closePick").onclick = () => show(from);
+$("pickNew").onclick = () => { if (!busy && newProfile()) show(from); };
 function add() {
   const v = $("newItem").value.trim(); if (!v) return;
   if (!items().includes(v)) items().push(v);
